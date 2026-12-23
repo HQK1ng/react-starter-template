@@ -8,7 +8,7 @@ const topics = [
 		number: "01",
 		label: "小游戏",
 		title: "能玩的灵感",
-		body: "我做的小游戏和试玩入口会放在这里，记录一个想法变成可玩作品的过程。",
+		body: "我做的小游戏和试玩入口会放在这里，记录一个想法变成可玩作品的过程",
 		className: "topic-card--game",
 		icon: "✳",
 	},
@@ -16,7 +16,7 @@ const topics = [
 		number: "02",
 		label: "小项目",
 		title: "边做边学的小实验",
-		body: "收录我做过的小工具、网页和其他有趣尝试，慢慢补上介绍与链接。",
+		body: "收录我做过的小工具、网页和其他有趣尝试，慢慢补上介绍与链接",
 		className: "topic-card--project",
 		icon: "↗",
 	},
@@ -24,7 +24,64 @@ const topics = [
 
 function App() {
 	const path = window.location.pathname.replace(/\/+$/, "") || "/";
-	return path === "/admin" ? <Admin /> : <HomePage />;
+	if (path === "/admin") return <Admin />;
+	const contentMatch = path.match(/^\/(notes|works)\/([^/]+)$/);
+	if (contentMatch) return <ContentPage id={decodeURIComponent(contentMatch[2])} section={contentMatch[1] === "notes" ? "notes" : "works"} />;
+	return <HomePage />;
+}
+
+function ContentPage({ id, section }: { id: string; section: "notes" | "works" }) {
+	const [item, setItem] = useState<ContentItem | null>(null);
+	const [loading, setLoading] = useState(true);
+	const [failed, setFailed] = useState(false);
+
+	useEffect(() => {
+		let active = true;
+		fetch("/api/content")
+			.then((response) => response.ok ? response.json() as Promise<ContentItem[]> : Promise.reject(new Error("Unable to load note")))
+			.then((items) => {
+				if (!active) return;
+				const found = items.find((contentItem) => contentItem.id === id
+					&& (section === "notes" ? contentItem.kind === "note" : contentItem.kind !== "note"));
+				setItem(found ?? null);
+			})
+			.catch(() => { if (active) setFailed(true); })
+			.finally(() => { if (active) setLoading(false); });
+		return () => { active = false; };
+	}, [id, section]);
+
+	const backHref = section === "notes" ? "/#notes" : "/#works";
+	const eyebrowLabel = section === "notes" ? "SMALL NOTES" : "SELECTED WORK";
+
+	return (
+		<div className="site-shell note-detail-shell">
+			<header className="site-header">
+				<a className="brand" href="/" aria-label="HQZero 首页">
+					<span className="brand-mark">HQ</span>
+					<span className="brand-name">HQZero<span className="brand-dot">.</span></span>
+				</a>
+				<a className="header-link" href={backHref}>{section === "notes" ? "返回随记" : "返回作品"} <span aria-hidden="true">↗</span></a>
+			</header>
+			<main className="note-detail-main">
+				<a className="note-detail-back" href={backHref}>← {section === "notes" ? "所有随记" : "所有作品"}</a>
+				<article className="note-detail-card">
+					<p className="eyebrow"><span className="section-index section-index--dark">{section === "notes" ? "02" : "01"}</span> {eyebrowLabel}</p>
+					{loading ? <p className="note-detail-status">正在打开内容</p> : failed ? <p className="note-detail-status">暂时无法读取内容，稍后再试</p> : item ? (
+						<>
+							<h1>{item.title}</h1>
+							<p className="note-detail-body">{item.summary || (section === "notes" ? "这条随记还没有补充正文" : "这个作品还没有介绍")}</p>
+							{item.url && <a className="note-detail-link" href={item.url} target="_blank" rel="noreferrer">{section === "notes" ? "打开相关链接" : "打开作品"} ↗</a>}
+						</>
+					) : <p className="note-detail-status">没有找到这条内容</p>}
+				</article>
+			</main>
+			<footer className="site-footer">
+				<a className="footer-brand" href="/">HQZero<span>.</span></a>
+				<p>记录想法，也记录生活<span>© 2026 HQZero</span></p>
+				<a className="back-top" href={backHref}>{section === "notes" ? "回到随记" : "回到作品"} ↑</a>
+			</footer>
+		</div>
+	);
 }
 
 function HomePage() {
@@ -62,7 +119,7 @@ function HomePage() {
 				<section className="hero" aria-labelledby="hero-title">
 					<div className="hero-copy">
 						<p className="eyebrow hero-eyebrow"><span className="live-dot" /> 个人创作空间 · 不定期更新</p>
-						<h1 id="hero-title">把脑海里的<br />想法做成<br /><span>能玩的东西。</span></h1>
+						<h1 id="hero-title">把脑海里的<br />想法做成<br /><span>能玩的东西</span></h1>
 						<p className="hero-description">你好！我是HQK1ng<br />这里有我做的小游戏、小项目<br />偶尔记下生活里的灵感和片刻</p>
 						<div className="hero-actions">
 							<a className="button button--lime" href="#works">看看我的作品 <span aria-hidden="true">↘</span></a>
@@ -100,7 +157,7 @@ function HomePage() {
 							<p className="eyebrow"><span className="section-index">01</span> SELECTED CORNER</p>
 							<h2 id="works-title">作品，慢慢上架<span className="heading-spark">✳</span></h2>
 						</div>
-						<p className="section-intro">从小游戏到小实验，<br />每件作品都是一次动手的理由。</p>
+						<p className="section-intro">从小游戏到小实验，<br />每件作品都是一次动手的理由</p>
 					</div>
 					<div className="topic-grid">
 						{workItems.length === 0 ? topics.map((topic) => (
@@ -111,17 +168,16 @@ function HomePage() {
 									<h3>{topic.title}</h3>
 									<p>{topic.body}</p>
 								</div>
-								<div className="topic-card-bottom"><span>新内容会在这里出现</span><span className="topic-arrow" aria-hidden="true">↗</span></div>
+								<div className="topic-card-bottom"><span>新内容会在这里出现</span></div>
 							</article>
 						)) : workItems.map((item, index) => (
 							<article className={`topic-card ${index % 2 === 0 ? "topic-card--game" : "topic-card--project"}`} key={item.id}>
-								<div className="topic-card-top"><span className="topic-number">{String(index + 1).padStart(2, "0")} / {contentKindLabels[item.kind]}</span><span className="topic-icon" aria-hidden="true">{item.kind === "game" ? "✳" : "↗"}</span></div>
+								<div className="topic-card-top"><span className="topic-number">{String(index + 1).padStart(2, "0")} / {contentKindLabels[item.kind]}</span>{item.url ? <a className="topic-icon" href={item.url} target="_blank" rel="noreferrer" aria-label={`在新标签页打开${contentKindLabels[item.kind]}：${item.title}`}>{item.kind === "game" ? "✳" : "↗"}</a> : <a className="topic-icon" href={`/works/${encodeURIComponent(item.id)}`} aria-label={`查看${contentKindLabels[item.kind]}：${item.title}`}>{item.kind === "game" ? "✳" : "↗"}</a>}</div>
 								<div className="topic-card-body">
 									<p className="topic-status"><span /> {contentKindLabels[item.kind]}</p>
 									<h3>{item.title}</h3>
-									<p>{item.summary || "这个作品还没有介绍。"}</p>
+									<p>{item.summary || "这个作品还没有介绍"}</p>
 								</div>
-								<div className="topic-card-bottom"><span>{item.url ? <a href={item.url} target="_blank" rel="noreferrer">打开作品</a> : "HQZero 的作品"}</span><span className="topic-arrow" aria-hidden="true">↗</span></div>
 							</article>
 						))}
 					</div>
@@ -131,17 +187,17 @@ function HomePage() {
 					<div className="notes-card">
 						<div className="notes-copy">
 							<p className="eyebrow"><span className="section-index section-index--dark">02</span> SMALL NOTES</p>
-							<h2 id="notes-title">日常里，也有<br /><span>值得记下的事。</span></h2>
-							<p>有时是做东西时冒出的念头，有时只是今天的一点小发现。这里会不定期更新。</p>
-							{notes.length === 0 ? <div className="note-coming"><span className="note-pencil">✎</span><span><b>第一条随想</b><small>正在路上，敬请期待。</small></span><span className="note-arrow">↗</span></div> : (
+							<h2 id="notes-title">日常里，也有<br /><span>值得记下的事</span></h2>
+							<p>有时是做东西时冒出的念头，有时只是今天的一点小发现，这里会不定期更新</p>
+							{notes.length === 0 ? <div className="note-coming"><span className="note-pencil">✎</span><span><b>第一条随想</b><small>正在路上，敬请期待</small></span><span className="note-arrow" aria-hidden="true">↗</span></div> : (
 								<div className="note-list">
-									{notes.slice(0, 4).map((note) => <article className="note-coming" key={note.id}><span className="note-pencil">✎</span><span><b>{note.title}</b><small>{note.summary}</small></span><span className="note-arrow">↗</span></article>)}
+									{notes.slice(0, 4).map((note) => <a className="note-coming" href={`/notes/${encodeURIComponent(note.id)}`} key={note.id}><span className="note-pencil" aria-hidden="true">✎</span><span><b>{note.title}</b><small>{note.summary || "点开阅读这条随记"}</small></span><span className="note-arrow" aria-hidden="true">↗</span></a>)}
 								</div>
 							)}
 						</div>
 						<div className="notes-art" aria-hidden="true">
 							<div className="note-paper note-paper--back"><span>IDEA / 02</span><i>✳</i><small>keep a little<br />room for wonder</small></div>
-							<div className="note-paper note-paper--front"><span>小记</span><div className="note-lines"><i /><i /><i /></div><b>今天也做了<br />一点点。</b><div className="note-stamp">HQ<br />✦</div></div>
+							<div className="note-paper note-paper--front"><span>小记</span><div className="note-lines"><i /><i /><i /></div><b>今天也做了<br />一点点</b><div className="note-stamp">HQ<br />✦</div></div>
 							<div className="note-star">✦</div>
 						</div>
 					</div>
@@ -152,7 +208,7 @@ function HomePage() {
 					<div className="about-copy">
 						<p className="eyebrow"><span className="section-index">03</span> A LITTLE ABOUT ME</p>
 						<h2 id="about-title">我是HQK1ng</h2>
-						<p>喜欢把有趣的想法做成小游戏和小项目，也想把创作过程里的日常片段留在这里。谢谢你来逛逛。</p>
+						<p>喜欢把有趣的想法做成小游戏和小项目，也想把创作过程里的日常片段留在这里，谢谢你来逛逛</p>
 						<a className="text-link" href="https://github.com/HQK1ng" target="_blank" rel="noreferrer">在 GitHub 找到我 <span aria-hidden="true">↗</span></a>
 					</div>
 					<div className="about-sticker" aria-hidden="true">MADE<br />WITH<br /><span>✦</span></div>
@@ -161,7 +217,7 @@ function HomePage() {
 
 			<footer className="site-footer">
 				<a className="footer-brand" href="#top">HQZero<span>.</span></a>
-				<p>记录想法，也记录生活。<span>© 2026 HQZero</span></p>
+				<p>记录想法，也记录生活<span>© 2026 HQZero</span></p>
 				<a className="back-top" href="#top">回到顶部 ↑</a>
 			</footer>
 		</div>
