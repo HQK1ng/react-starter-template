@@ -151,7 +151,7 @@ function HomePage() {
 					<div className="about-symbol" aria-hidden="true"><span>H</span><i>✳</i></div>
 					<div className="about-copy">
 						<p className="eyebrow"><span className="section-index">03</span> A LITTLE ABOUT ME</p>
-						<h2 id="about-title">嗨，我是 HQZero。</h2>
+						<h2 id="about-title">我是HQK1ng</h2>
 						<p>喜欢把有趣的想法做成小游戏和小项目，也想把创作过程里的日常片段留在这里。谢谢你来逛逛。</p>
 						<a className="text-link" href="https://github.com/HQK1ng" target="_blank" rel="noreferrer">在 GitHub 找到我 <span aria-hidden="true">↗</span></a>
 					</div>
