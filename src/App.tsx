@@ -228,12 +228,11 @@ function HomePage() {
 						</div>
 						<div className="section-heading-side">
 							<p className="section-intro">从小游戏到小实验，<br />每件作品都是一次动手的理由</p>
-							<div className="section-browse-links"><a href="/games">所有小游戏 ↗</a><a href="/projects">所有小项目 ↗</a></div>
 						</div>
 					</div>
 					<div className="topic-grid">
 						{workItems.length === 0 ? topics.map((topic) => (
-							<article className={`topic-card ${topic.className}`} key={topic.number}>
+							<a className={`topic-card ${topic.className}`} href={topic.label === "小游戏" ? "/games" : "/projects"} key={topic.number} aria-label={`查看所有${topic.label}`}>
 								<div className="topic-card-top"><span className="topic-number">{topic.number} / {topic.label}</span><span className="topic-icon" aria-hidden="true">{topic.icon}</span></div>
 								<div className="topic-card-body">
 									<p className="topic-status"><span /> 正在整理</p>
@@ -241,19 +240,19 @@ function HomePage() {
 									<p>{topic.body}</p>
 								</div>
 								<div className="topic-card-bottom"><span>新内容会在这里出现</span></div>
-							</article>
+							</a>
 						)) : workItems.map((item, index) => (
-							<article className={`topic-card ${item.kind === "game" ? "topic-card--game" : "topic-card--project"}`} key={item.id}>
+							<a className={`topic-card ${item.kind === "game" ? "topic-card--game" : "topic-card--project"}`} href={item.kind === "game" ? "/games" : "/projects"} key={item.id} aria-label={`打开所有${contentKindLabels[item.kind]}`}>
 								<div className="topic-card-top">
 									<span className="topic-number">{String(index + 1).padStart(2, "0")} / {contentKindLabels[item.kind]}</span>
-									{item.url ? <a className="topic-icon" href={item.url} target="_blank" rel="noreferrer" aria-label={`在新标签页打开${contentKindLabels[item.kind]}：${item.title}`}>↗</a> : <a className="topic-icon" href={`/works/${encodeURIComponent(item.id)}`} aria-label={`查看${contentKindLabels[item.kind]}：${item.title}`}>↗</a>}
+									<span className="topic-icon" aria-hidden="true">↗</span>
 								</div>
 								<div className="topic-card-body">
 									<p className="topic-status"><span /> {contentKindLabels[item.kind]}</p>
 									<h3>{item.title}</h3>
 									<p>{item.summary || "这个作品还没有介绍"}</p>
 								</div>
-							</article>
+							</a>
 						))}
 					</div>
 				</section>

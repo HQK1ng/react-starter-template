@@ -467,13 +467,6 @@
 	gap: 10px;
 }
 
-.section-browse-links {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 15px;
-}
-
-.section-browse-links a,
 .note-all-link {
 	color: #7562c3;
 	font-size: 11px;
@@ -481,7 +474,6 @@
 	text-decoration: none;
 }
 
-.section-browse-links a:hover,
 .note-all-link:hover {
 	color: #4d3d99;
 }
@@ -523,8 +515,16 @@
 	border: 1px solid #e8e5eb;
 	border-radius: 21px;
 	background: #fff;
+	color: inherit;
+	text-decoration: none;
+	cursor: pointer;
 	overflow: hidden;
 	transition: transform .25s ease, box-shadow .25s ease;
+}
+
+.topic-card:focus-visible {
+	outline: 3px solid rgba(117, 98, 195, .42);
+	outline-offset: 4px;
 }
 
 .topic-card:hover {
