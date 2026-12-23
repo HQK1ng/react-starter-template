@@ -25,6 +25,10 @@ const topics = [
 function App() {
 	const path = window.location.pathname.replace(/\/+$/, "") || "/";
 	if (path === "/admin") return <Admin />;
+	if (path === "/notes") return <ContentListPage kind="note" />;
+	if (path === "/games") return <ContentListPage kind="game" />;
+	if (path === "/projects") return <ContentListPage kind="project" />;
+	if (path === "/works") return <ContentListPage kind="works" />;
 	const contentMatch = path.match(/^\/(notes|works)\/([^/]+)$/);
 	if (contentMatch) return <ContentPage id={decodeURIComponent(contentMatch[2])} section={contentMatch[1] === "notes" ? "notes" : "works"} />;
 	return <HomePage />;
@@ -50,7 +54,12 @@ function ContentPage({ id, section }: { id: string; section: "notes" | "works" }
 		return () => { active = false; };
 	}, [id, section]);
 
-	const backHref = section === "notes" ? "/#notes" : "/#works";
+	const collectionHref = section === "notes"
+		? "/notes"
+		: item?.kind === "game" ? "/games" : item?.kind === "project" ? "/projects" : "/works";
+	const collectionLabel = section === "notes"
+		? "所有随想"
+		: item?.kind === "game" ? "所有小游戏" : item?.kind === "project" ? "所有小项目" : "所有作品";
 	const eyebrowLabel = section === "notes" ? "SMALL NOTES" : "SELECTED WORK";
 
 	return (
@@ -60,16 +69,16 @@ function ContentPage({ id, section }: { id: string; section: "notes" | "works" }
 					<span className="brand-mark">HQ</span>
 					<span className="brand-name">HQZero<span className="brand-dot">.</span></span>
 				</a>
-				<a className="header-link" href={backHref}>{section === "notes" ? "返回随记" : "返回作品"} <span aria-hidden="true">↗</span></a>
+				<a className="header-link" href="/">回到主页 <span aria-hidden="true">↗</span></a>
 			</header>
 			<main className="note-detail-main">
-				<a className="note-detail-back" href={backHref}>← {section === "notes" ? "所有随记" : "所有作品"}</a>
+				<a className="note-detail-back" href={collectionHref}>← {collectionLabel}</a>
 				<article className="note-detail-card">
 					<p className="eyebrow"><span className="section-index section-index--dark">{section === "notes" ? "02" : "01"}</span> {eyebrowLabel}</p>
 					{loading ? <p className="note-detail-status">正在打开内容</p> : failed ? <p className="note-detail-status">暂时无法读取内容，稍后再试</p> : item ? (
 						<>
 							<h1>{item.title}</h1>
-							<p className="note-detail-body">{item.summary || (section === "notes" ? "这条随记还没有补充正文" : "这个作品还没有介绍")}</p>
+							<p className="note-detail-body">{item.summary || (section === "notes" ? "这条随想还没有补充正文" : "这个作品还没有介绍")}</p>
 							{item.url && <a className="note-detail-link" href={item.url} target="_blank" rel="noreferrer">{section === "notes" ? "打开相关链接" : "打开作品"} ↗</a>}
 						</>
 					) : <p className="note-detail-status">没有找到这条内容</p>}
@@ -78,7 +87,69 @@ function ContentPage({ id, section }: { id: string; section: "notes" | "works" }
 			<footer className="site-footer">
 				<a className="footer-brand" href="/">HQZero<span>.</span></a>
 				<p>记录想法，也记录生活<span>© 2026 HQZero</span></p>
-				<a className="back-top" href={backHref}>{section === "notes" ? "回到随记" : "回到作品"} ↑</a>
+				<a className="back-top" href={collectionHref}>回到{collectionLabel} ↑</a>
+			</footer>
+		</div>
+	);
+}
+
+function ContentListPage({ kind }: { kind: "note" | "game" | "project" | "works" }) {
+	const [items, setItems] = useState<ContentItem[]>([]);
+	const [loading, setLoading] = useState(true);
+	const [failed, setFailed] = useState(false);
+	const isWorks = kind === "works";
+	const title = kind === "note" ? "所有随想" : kind === "game" ? "所有小游戏" : kind === "project" ? "所有小项目" : "所有作品";
+	const eyebrow = kind === "note" ? "SMALL NOTES" : isWorks ? "SELECTED WORK" : kind === "game" ? "GAMES" : "PROJECTS";
+	const description = kind === "note"
+		? "记下做东西时的念头，也收好生活里的小发现"
+		: kind === "game" ? "这里收着我做过和正在整理的小游戏"
+			: kind === "project" ? "这里收着我做过的小工具、网页和其他尝试"
+				: "从小游戏到小实验，慢慢看看我做过的东西";
+
+	useEffect(() => {
+		let active = true;
+		fetch("/api/content")
+			.then((response) => response.ok ? response.json() as Promise<ContentItem[]> : Promise.reject(new Error("Unable to load content")))
+			.then((content) => {
+				if (!active) return;
+				setItems(content.filter((item) => kind === "works" ? item.kind !== "note" : item.kind === kind));
+			})
+			.catch(() => { if (active) setFailed(true); })
+			.finally(() => { if (active) setLoading(false); });
+		return () => { active = false; };
+	}, [kind]);
+
+	return (
+		<div className="site-shell note-detail-shell">
+			<header className="site-header">
+				<a className="brand" href="/" aria-label="HQZero 首页">
+					<span className="brand-mark">HQ</span>
+					<span className="brand-name">HQZero<span className="brand-dot">.</span></span>
+				</a>
+				<a className="header-link" href="/">回到主页 <span aria-hidden="true">↗</span></a>
+			</header>
+			<main className="content-list-main">
+				<a className="note-detail-back" href="/">← 回到主页</a>
+				<div className="content-list-heading">
+					<p className="eyebrow"><span className={`section-index${kind === "note" ? " section-index--dark" : ""}`}>{kind === "note" ? "02" : "01"}</span> {eyebrow}</p>
+					<h1>{title}</h1>
+					<p>{description}</p>
+				</div>
+				{loading ? <p className="content-list-status">正在加载内容</p> : failed ? <p className="content-list-status">暂时无法读取内容，稍后再试</p> : items.length ? (
+					<div className="content-list-grid">
+						{items.map((item, index) => (
+							<a className="content-list-card" href={item.kind === "note" ? `/notes/${encodeURIComponent(item.id)}` : `/works/${encodeURIComponent(item.id)}`} key={item.id}>
+								<div className="content-list-card-top"><span>{String(index + 1).padStart(2, "0")} / {contentKindLabels[item.kind]}</span><span aria-hidden="true">↗</span></div>
+								<div><h2>{item.title}</h2><p>{item.summary || (item.kind === "note" ? "这条随想还没有补充正文" : "这个作品还没有介绍")}</p></div>
+							</a>
+						))}
+					</div>
+				) : <div className="content-list-empty"><span className="content-list-empty-mark" aria-hidden="true" /><p>这里还没有内容</p><small>新的内容发布后会出现在这里</small></div>}
+			</main>
+			<footer className="site-footer">
+				<a className="footer-brand" href="/">HQZero<span>.</span></a>
+				<p>记录想法，也记录生活<span>© 2026 HQZero</span></p>
+				<a className="back-top" href="/">回到主页 ↑</a>
 			</footer>
 		</div>
 	);
@@ -155,7 +226,10 @@ function HomePage() {
 							<p className="eyebrow"><span className="section-index">01</span> SELECTED CORNER</p>
 							<h2 id="works-title">作品，慢慢上架</h2>
 						</div>
-						<p className="section-intro">从小游戏到小实验，<br />每件作品都是一次动手的理由</p>
+						<div className="section-heading-side">
+							<p className="section-intro">从小游戏到小实验，<br />每件作品都是一次动手的理由</p>
+							<div className="section-browse-links"><a href="/games">所有小游戏 ↗</a><a href="/projects">所有小项目 ↗</a></div>
+						</div>
 					</div>
 					<div className="topic-grid">
 						{workItems.length === 0 ? topics.map((topic) => (
@@ -192,9 +266,10 @@ function HomePage() {
 							<p>有时是做东西时冒出的念头，有时只是今天的一点小发现，这里会不定期更新</p>
 							{notes.length === 0 ? <div className="note-coming"><span className="note-pencil">✎</span><span><b>第一条随想</b><small>正在路上，敬请期待</small></span><span className="note-arrow" aria-hidden="true">↗</span></div> : (
 								<div className="note-list">
-									{notes.slice(0, 4).map((note) => <a className="note-coming" href={`/notes/${encodeURIComponent(note.id)}`} key={note.id}><span className="note-pencil" aria-hidden="true">✎</span><span><b>{note.title}</b><small>{note.summary || "点开阅读这条随记"}</small></span><span className="note-arrow" aria-hidden="true">↗</span></a>)}
+									{notes.slice(0, 4).map((note) => <a className="note-coming" href={`/notes/${encodeURIComponent(note.id)}`} key={note.id}><span className="note-pencil" aria-hidden="true">✎</span><span><b>{note.title}</b><small>{note.summary || "点开阅读这条随想"}</small></span><span className="note-arrow" aria-hidden="true">↗</span></a>)}
 								</div>
 							)}
+							<a className="note-all-link" href="/notes">所有随想 ↗</a>
 						</div>
 						<div className="notes-art" aria-hidden="true">
 							<div className="note-paper note-paper--back"><span>IDEA / 02</span><small>keep a little<br />room for wonder</small></div>

@@ -461,6 +461,31 @@
 	margin-bottom: 29px;
 }
 
+.section-heading-side {
+	display: grid;
+	justify-items: end;
+	gap: 10px;
+}
+
+.section-browse-links {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 15px;
+}
+
+.section-browse-links a,
+.note-all-link {
+	color: #7562c3;
+	font-size: 11px;
+	font-weight: 700;
+	text-decoration: none;
+}
+
+.section-browse-links a:hover,
+.note-all-link:hover {
+	color: #4d3d99;
+}
+
 .section-index {
 	color: var(--purple);
 }
@@ -744,6 +769,11 @@ a.topic-icon:focus-visible,
 	box-shadow: 0 10px 24px rgba(46, 35, 89, .08);
 }
 
+.note-all-link {
+	display: inline-flex;
+	margin-top: 14px;
+}
+
 .note-pencil {
 	display: grid;
 	width: 45px;
@@ -866,6 +896,135 @@ a.topic-icon:focus-visible,
 .note-detail-main {
 	min-height: calc(100vh - 170px);
 	padding: 58px 0 90px;
+}
+
+.content-list-main {
+	min-height: calc(100vh - 170px);
+	padding: 58px 0 90px;
+}
+
+.content-list-heading {
+	width: min(100%, 760px);
+	margin: 0 auto 27px;
+}
+
+.content-list-heading h1 {
+	margin: 17px 0 9px;
+	color: var(--ink);
+	font-size: clamp(34px, 5vw, 48px);
+	font-weight: 780;
+	letter-spacing: -1.8px;
+}
+
+.content-list-heading > p:last-child {
+	margin: 0;
+	color: var(--muted);
+	font-size: 14px;
+	line-height: 1.8;
+}
+
+.content-list-grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 15px;
+}
+
+.content-list-card {
+	display: flex;
+	min-height: 190px;
+	flex-direction: column;
+	justify-content: space-between;
+	gap: 23px;
+	padding: 22px 24px;
+	border: 1px solid #e7e4ec;
+	border-radius: 18px;
+	background: #fff;
+	box-shadow: 0 14px 38px rgba(45, 38, 76, .045);
+	color: inherit;
+	text-decoration: none;
+	transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease;
+}
+
+.content-list-card:hover {
+	transform: translateY(-2px);
+	border-color: #cfc5f1;
+	box-shadow: 0 18px 42px rgba(45, 38, 76, .075);
+}
+
+.content-list-card-top {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	color: #858093;
+	font: 10px/1.5 var(--mono);
+	letter-spacing: .5px;
+}
+
+.content-list-card-top span:last-child {
+	display: grid;
+	width: 32px;
+	height: 32px;
+	place-items: center;
+	border-radius: 10px;
+	background: #f2effb;
+	color: var(--purple);
+	font-size: 18px;
+	line-height: 1;
+}
+
+.content-list-card h2 {
+	margin: 0 0 8px;
+	color: var(--ink);
+	font-size: 19px;
+	letter-spacing: -.4px;
+}
+
+.content-list-card p {
+	display: -webkit-box;
+	overflow: hidden;
+	margin: 0;
+	color: var(--muted);
+	font-size: 12px;
+	line-height: 1.7;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 3;
+}
+
+.content-list-status,
+.content-list-empty {
+	color: var(--muted);
+	font-size: 13px;
+}
+
+.content-list-empty {
+	display: grid;
+	min-height: 200px;
+	place-content: center;
+	justify-items: center;
+	gap: 7px;
+	border: 1px solid #e7e4ec;
+	border-radius: 18px;
+	background: rgba(255, 255, 255, .72);
+	text-align: center;
+}
+
+.content-list-empty-mark {
+	width: 15px;
+	height: 15px;
+	border: 2px solid #a090e5;
+	border-radius: 50%;
+	box-shadow: 0 0 0 6px #f3f0fc;
+}
+
+.content-list-empty p {
+	margin: 7px 0 0;
+	color: var(--ink);
+	font-weight: 700;
+}
+
+.content-list-empty small {
+	font-size: 11px;
 }
 
 .note-detail-back {
@@ -1063,6 +1222,7 @@ a.topic-icon:focus-visible,
 	.art-chip--bottom { right: -1%; bottom: 32px; }
 	.section-block { margin-top: 78px; }
 	.section-heading { align-items: start; flex-direction: column; gap: 12px; margin-bottom: 20px; }
+	.section-heading-side { justify-items: start; }
 	.section-heading h2, .about-copy h2 { font-size: 30px; letter-spacing: -1.2px; }
 	.section-intro { font-size: 12px; }
 	.topic-grid { grid-template-columns: 1fr; gap: 13px; }
@@ -1073,6 +1233,10 @@ a.topic-icon:focus-visible,
 	.notes-card { grid-template-columns: 1fr; padding: 31px 25px 25px; border-radius: 21px; }
 	.notes-copy h2 { font-size: 34px; letter-spacing: -1.4px; }
 	.note-detail-main { min-height: calc(100vh - 165px); padding: 35px 0 64px; }
+	.content-list-main { min-height: calc(100vh - 165px); padding: 35px 0 64px; }
+	.content-list-grid { grid-template-columns: 1fr; gap: 12px; }
+	.content-list-card { min-height: 165px; padding: 19px; border-radius: 15px; }
+	.content-list-heading h1 { font-size: 34px; }
 	.note-detail-card { border-radius: 20px; }
 	.about-section { grid-template-columns: 1fr; gap: 23px; padding-bottom: 76px; }
 	.about-symbol { width: 72px; height: 72px; }
