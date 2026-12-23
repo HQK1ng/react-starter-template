@@ -253,7 +253,7 @@ export default {
 				const result = await env.DB.prepare("SELECT * FROM content ORDER BY updated_at DESC, created_at DESC").all<ContentRecord>();
 				return json(result.results);
 			}
-			if (url.pathname.startsWith("/api/admin/")) return handleAdminApi(request, env, url);
+			if (url.pathname.startsWith("/api/admin/")) return await handleAdminApi(request, env, url);
 			return new Response(null, { status: 404 });
 		} catch (error) {
 			console.error("HQZero admin API error", error);

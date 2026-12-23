@@ -13,9 +13,11 @@ const emptyEditor: EditorValues = { kind: "game", title: "", summary: "", url: "
 
 async function responseData(response: Response): Promise<Record<string, unknown>> {
 	try {
-		return await response.json() as Record<string, unknown>;
+		const text = await response.text();
+		const data = JSON.parse(text) as unknown;
+		return data && typeof data === "object" ? data as Record<string, unknown> : {};
 	} catch {
-		return {};
+		return { error: `后台接口返回异常（HTTP ${response.status}），请检查部署状态和 D1 数据表。` };
 	}
 }
 
