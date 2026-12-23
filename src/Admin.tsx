@@ -17,7 +17,7 @@ async function responseData(response: Response): Promise<Record<string, unknown>
 		const data = JSON.parse(text) as unknown;
 		return data && typeof data === "object" ? data as Record<string, unknown> : {};
 	} catch {
-		return { error: `后台接口返回异常（HTTP ${response.status}），请检查部署状态和 D1 数据表。` };
+		return { error: `后台接口返回非 JSON 响应（HTTP ${response.status}），请检查后端接口部署和路由。` };
 	}
 }
 
@@ -88,14 +88,21 @@ function Admin() {
 
 	async function handleLogout() {
 		setBusy(true);
+		setMessage("");
 		try {
-			await fetch("/api/admin/logout", { method: "POST", credentials: "same-origin" });
-		} finally {
+			const response = await fetch("/api/admin/logout", { method: "POST", credentials: "same-origin" });
+			const data = await responseData(response);
+			if (!response.ok) {
+				setMessage(typeof data.error === "string" ? data.error : `退出登录失败（HTTP ${response.status}）。`);
+				return;
+			}
 			setAuthenticated(false);
 			setItems([]);
 			setEditor(emptyEditor);
 			setEditingId(null);
-			setMessage("");
+		} catch {
+			setMessage("连接失败，退出登录未完成。");
+		} finally {
 			setBusy(false);
 		}
 	}

@@ -17,7 +17,7 @@ interface ContentInput {
 	url: string;
 }
 
-interface AdminEnv {
+export interface AdminEnv {
 	DB?: D1Database;
 	ADMIN_PASSWORD?: string;
 }
@@ -244,20 +244,22 @@ async function handleAdminApi(request: Request, env: AdminEnv, url: URL): Promis
 	return json({ error: "找不到这个管理接口。" }, 404);
 }
 
-export default {
-	async fetch(request: Request, env: AdminEnv): Promise<Response> {
-		try {
-			const url = new URL(request.url);
-			if (url.pathname === "/api/content" && request.method === "GET") {
-				if (!env.DB) return json([]);
-				const result = await env.DB.prepare("SELECT * FROM content ORDER BY updated_at DESC, created_at DESC").all<ContentRecord>();
-				return json(result.results);
-			}
-			if (url.pathname.startsWith("/api/admin/")) return await handleAdminApi(request, env, url);
-			return new Response(null, { status: 404 });
-		} catch (error) {
-			console.error("HQZero admin API error", error);
-			return json({ error: "数据库还没初始化完成，请检查 D1 绑定并执行数据库初始化 SQL。" }, 503);
+export async function handleApiRequest(request: Request, env: AdminEnv): Promise<Response> {
+	try {
+		const url = new URL(request.url);
+		if (url.pathname === "/api/content" && request.method === "GET") {
+			if (!env.DB) return json([]);
+			const result = await env.DB.prepare("SELECT * FROM content ORDER BY updated_at DESC, created_at DESC").all<ContentRecord>();
+			return json(result.results);
 		}
-	},
+		if (url.pathname.startsWith("/api/admin/")) return await handleAdminApi(request, env, url);
+		return new Response(null, { status: 404 });
+	} catch (error) {
+		console.error("HQZero admin API error", error);
+		return json({ error: "数据库还没初始化完成，请检查 D1 绑定并执行数据库初始化 SQL。" }, 503);
+	}
+}
+
+export default {
+	fetch: handleApiRequest,
 } satisfies ExportedHandler<AdminEnv>;
