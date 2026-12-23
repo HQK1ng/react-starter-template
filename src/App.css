@@ -655,6 +655,16 @@
 	font-size: 10px;
 }
 
+.topic-card-bottom a {
+	color: #7562c3;
+	font-weight: 700;
+	text-decoration: none;
+}
+
+.topic-card-bottom a:hover {
+	text-decoration: underline;
+}
+
 .topic-arrow {
 	color: var(--purple);
 	font-size: 17px;
@@ -724,6 +734,16 @@
 	border: 1px solid rgba(111, 94, 176, .15);
 	border-radius: 13px;
 	background: rgba(255, 255, 255, .58);
+}
+
+.note-list {
+	display: grid;
+	gap: 9px;
+	margin-top: 29px;
+}
+
+.note-list .note-coming {
+	margin-top: 0;
 }
 
 .note-pencil {

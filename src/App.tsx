@@ -1,4 +1,7 @@
 import "./App.css";
+import { useEffect, useState } from "react";
+import Admin from "./Admin";
+import { contentKindLabels, type ContentItem } from "./content";
 
 const topics = [
 	{
@@ -20,6 +23,24 @@ const topics = [
 ];
 
 function App() {
+	const path = window.location.pathname.replace(/\/+$/, "") || "/";
+	return path === "/admin" ? <Admin /> : <HomePage />;
+}
+
+function HomePage() {
+	const [content, setContent] = useState<ContentItem[]>([]);
+	useEffect(() => {
+		let active = true;
+		fetch("/api/content")
+			.then((response) => response.ok ? response.json() as Promise<ContentItem[]> : [])
+			.then((items) => { if (active && Array.isArray(items)) setContent(items); })
+			.catch(() => undefined);
+		return () => { active = false; };
+	}, []);
+
+	const workItems = content.filter((item) => item.kind === "game" || item.kind === "project");
+	const notes = content.filter((item) => item.kind === "note");
+
 	return (
 		<div className="site-shell">
 			<header className="site-header">
@@ -82,7 +103,7 @@ function App() {
 						<p className="section-intro">从小游戏到小实验，<br />每件作品都是一次动手的理由。</p>
 					</div>
 					<div className="topic-grid">
-						{topics.map((topic) => (
+						{workItems.length === 0 ? topics.map((topic) => (
 							<article className={`topic-card ${topic.className}`} key={topic.number}>
 								<div className="topic-card-top"><span className="topic-number">{topic.number} / {topic.label}</span><span className="topic-icon" aria-hidden="true">{topic.icon}</span></div>
 								<div className="topic-card-body">
@@ -91,6 +112,16 @@ function App() {
 									<p>{topic.body}</p>
 								</div>
 								<div className="topic-card-bottom"><span>新内容会在这里出现</span><span className="topic-arrow" aria-hidden="true">↗</span></div>
+							</article>
+						)) : workItems.map((item, index) => (
+							<article className={`topic-card ${index % 2 === 0 ? "topic-card--game" : "topic-card--project"}`} key={item.id}>
+								<div className="topic-card-top"><span className="topic-number">{String(index + 1).padStart(2, "0")} / {contentKindLabels[item.kind]}</span><span className="topic-icon" aria-hidden="true">{item.kind === "game" ? "✳" : "↗"}</span></div>
+								<div className="topic-card-body">
+									<p className="topic-status"><span /> {contentKindLabels[item.kind]}</p>
+									<h3>{item.title}</h3>
+									<p>{item.summary || "这个作品还没有介绍。"}</p>
+								</div>
+								<div className="topic-card-bottom"><span>{item.url ? <a href={item.url} target="_blank" rel="noreferrer">打开作品</a> : "HQZero 的作品"}</span><span className="topic-arrow" aria-hidden="true">↗</span></div>
 							</article>
 						))}
 					</div>
@@ -102,7 +133,11 @@ function App() {
 							<p className="eyebrow"><span className="section-index section-index--dark">02</span> SMALL NOTES</p>
 							<h2 id="notes-title">日常里，也有<br /><span>值得记下的事。</span></h2>
 							<p>有时是做东西时冒出的念头，有时只是今天的一点小发现。这里会不定期更新。</p>
-							<div className="note-coming"><span className="note-pencil">✎</span><span><b>第一条随想</b><small>正在路上，敬请期待。</small></span><span className="note-arrow">↗</span></div>
+							{notes.length === 0 ? <div className="note-coming"><span className="note-pencil">✎</span><span><b>第一条随想</b><small>正在路上，敬请期待。</small></span><span className="note-arrow">↗</span></div> : (
+								<div className="note-list">
+									{notes.slice(0, 4).map((note) => <article className="note-coming" key={note.id}><span className="note-pencil">✎</span><span><b>{note.title}</b><small>{note.summary}</small></span><span className="note-arrow">↗</span></article>)}
+								</div>
+							)}
 						</div>
 						<div className="notes-art" aria-hidden="true">
 							<div className="note-paper note-paper--back"><span>IDEA / 02</span><i>✳</i><small>keep a little<br />room for wonder</small></div>

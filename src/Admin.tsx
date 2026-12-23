@@ -1,0 +1,243 @@
+import { useEffect, useState, type FormEvent } from "react";
+import { contentKindLabels, type ContentItem, type ContentKind } from "./content";
+import "./Admin.css";
+
+interface EditorValues {
+	kind: ContentKind;
+	title: string;
+	summary: string;
+	url: string;
+}
+
+const emptyEditor: EditorValues = { kind: "game", title: "", summary: "", url: "" };
+
+async function responseData(response: Response): Promise<Record<string, unknown>> {
+	try {
+		return await response.json() as Record<string, unknown>;
+	} catch {
+		return {};
+	}
+}
+
+function Admin() {
+	const [items, setItems] = useState<ContentItem[]>([]);
+	const [authenticated, setAuthenticated] = useState(false);
+	const [configured, setConfigured] = useState(true);
+	const [password, setPassword] = useState("");
+	const [message, setMessage] = useState("");
+	const [busy, setBusy] = useState(false);
+	const [editingId, setEditingId] = useState<string | null>(null);
+	const [editor, setEditor] = useState<EditorValues>(emptyEditor);
+
+	async function loadItems() {
+		try {
+			const response = await fetch("/api/admin/content", { credentials: "same-origin" });
+			const data = await responseData(response);
+			if (response.ok) {
+				setItems(Array.isArray(data) ? data as ContentItem[] : []);
+				setAuthenticated(true);
+				setConfigured(true);
+				setMessage("");
+				return;
+			}
+			if (response.status === 503) {
+				setConfigured(false);
+				setMessage(typeof data.error === "string" ? data.error : "管理员后台尚未配置完成。");
+			} else if (response.status === 401) {
+				setAuthenticated(false);
+				setConfigured(true);
+			} else {
+				setMessage(typeof data.error === "string" ? data.error : "暂时无法读取内容。");
+			}
+		} catch {
+			setMessage("连接失败，请检查网络后重试。");
+		}
+	}
+
+	useEffect(() => {
+		void loadItems();
+	}, []);
+
+	async function handleLogin(event: FormEvent<HTMLFormElement>) {
+		event.preventDefault();
+		setBusy(true);
+		setMessage("");
+		try {
+			const response = await fetch("/api/admin/login", {
+				method: "POST",
+				credentials: "same-origin",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ password }),
+			});
+			const data = await responseData(response);
+			if (!response.ok) {
+				if (response.status === 503) setConfigured(false);
+				setMessage(typeof data.error === "string" ? data.error : "登录失败，请重试。");
+				return;
+			}
+			setPassword("");
+			await loadItems();
+		} catch {
+			setMessage("连接失败，请检查网络后重试。");
+		} finally {
+			setBusy(false);
+		}
+	}
+
+	async function handleLogout() {
+		setBusy(true);
+		try {
+			await fetch("/api/admin/logout", { method: "POST", credentials: "same-origin" });
+		} finally {
+			setAuthenticated(false);
+			setItems([]);
+			setEditor(emptyEditor);
+			setEditingId(null);
+			setMessage("");
+			setBusy(false);
+		}
+	}
+
+	function startEdit(item: ContentItem) {
+		setEditingId(item.id);
+		setEditor({ kind: item.kind, title: item.title, summary: item.summary, url: item.url });
+		setMessage("");
+	}
+
+	function resetEditor() {
+		setEditingId(null);
+		setEditor(emptyEditor);
+		setMessage("");
+	}
+
+	async function saveItem(event: FormEvent<HTMLFormElement>) {
+		event.preventDefault();
+		setBusy(true);
+		setMessage("");
+		try {
+			const response = await fetch(editingId ? `/api/admin/content/${editingId}` : "/api/admin/content", {
+				method: editingId ? "PUT" : "POST",
+				credentials: "same-origin",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify(editor),
+			});
+			const data = await responseData(response);
+			if (!response.ok) {
+				if (response.status === 401) setAuthenticated(false);
+				setMessage(typeof data.error === "string" ? data.error : "保存失败，请重试。");
+				return;
+			}
+			resetEditor();
+			await loadItems();
+		} catch {
+			setMessage("连接失败，请检查网络后重试。");
+		} finally {
+			setBusy(false);
+		}
+	}
+
+	async function deleteItem(item: ContentItem) {
+		if (!window.confirm(`确定删除「${item.title}」吗？`)) return;
+		setBusy(true);
+		setMessage("");
+		try {
+			const response = await fetch(`/api/admin/content/${item.id}`, {
+				method: "DELETE",
+				credentials: "same-origin",
+			});
+			const data = await responseData(response);
+			if (!response.ok) {
+				if (response.status === 401) setAuthenticated(false);
+				setMessage(typeof data.error === "string" ? data.error : "删除失败，请重试。");
+				return;
+			}
+			if (editingId === item.id) resetEditor();
+			await loadItems();
+		} catch {
+			setMessage("连接失败，请检查网络后重试。");
+		} finally {
+			setBusy(false);
+		}
+	}
+
+	return (
+		<div className="admin-shell">
+			<header className="admin-topbar">
+				<a className="admin-brand" href="/">HQZero<span>.</span><small>ADMIN</small></a>
+				<a className="admin-back" href="/">返回网站 ↗</a>
+			</header>
+
+			<main className="admin-main">
+				{!configured ? (
+					<section className="admin-card admin-setup-card">
+						<p className="admin-kicker">ONE-TIME SETUP</p>
+						<h1>后台还差一点配置</h1>
+						<p>{message || "请在 Cloudflare 中绑定内容数据库，并设置管理员密码。"}</p>
+						<div className="admin-setup-steps">
+							<div><b>01</b><span>在 D1 创建 <code>hqzero-content</code> 数据库并绑定变量名 <code>DB</code></span></div>
+							<div><b>02</b><span>在 Worker 变量和机密中新增 <code>ADMIN_PASSWORD</code> 机密</span></div>
+							<div><b>03</b><span>在 D1 SQL 控制台执行项目里的 <code>migrations/0001_create_site_content.sql</code></span></div>
+						</div>
+						<p className="admin-setup-note">设置好后重新部署，再访问此页面登录。管理员密码只填在 Cloudflare 机密里，不要发到聊天或写进代码。</p>
+					</section>
+				) : !authenticated ? (
+					<section className="admin-card admin-login-card">
+						<div className="admin-mark">HQ</div>
+						<p className="admin-kicker">PRIVATE WORKSPACE</p>
+						<h1>管理员登录</h1>
+						<p className="admin-lede">登录后可以管理主页上的小游戏、小项目和随想。</p>
+						<form onSubmit={handleLogin} className="admin-form">
+							<label htmlFor="admin-password">管理员密码</label>
+							<input id="admin-password" type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required />
+							{message && <p className="admin-message" role="alert">{message}</p>}
+							<button className="admin-primary-button" type="submit" disabled={busy}>{busy ? "正在登录…" : "登录管理后台"}</button>
+						</form>
+					</section>
+				) : (
+					<>
+						<div className="admin-heading-row">
+							<div><p className="admin-kicker">YOUR LITTLE CORNER</p><h1>内容管理</h1><p>新增或编辑后，内容会同步显示在主页。</p></div>
+							<button className="admin-quiet-button" type="button" onClick={handleLogout} disabled={busy}>退出登录</button>
+						</div>
+						<div className="admin-layout">
+							<section className="admin-card admin-editor-card">
+								<div className="admin-card-heading"><div><p className="admin-kicker">EDITOR</p><h2>{editingId ? "编辑内容" : "添加内容"}</h2></div>{editingId && <button className="admin-quiet-button" type="button" onClick={resetEditor}>取消编辑</button>}</div>
+								<form onSubmit={saveItem} className="admin-form">
+									<label htmlFor="content-kind">内容类型</label>
+									<select id="content-kind" value={editor.kind} onChange={(event) => setEditor({ ...editor, kind: event.target.value as ContentKind })}>
+										<option value="game">小游戏</option><option value="project">小项目</option><option value="note">随想</option>
+									</select>
+									<label htmlFor="content-title">标题</label>
+									<input id="content-title" maxLength={120} value={editor.title} onChange={(event) => setEditor({ ...editor, title: event.target.value })} required />
+									<label htmlFor="content-summary">介绍或正文</label>
+									<textarea id="content-summary" rows={5} maxLength={4000} value={editor.summary} onChange={(event) => setEditor({ ...editor, summary: event.target.value })} placeholder="写几句话介绍这个内容" />
+									<label htmlFor="content-url">作品链接（可选）</label>
+									<input id="content-url" type="url" maxLength={500} value={editor.url} onChange={(event) => setEditor({ ...editor, url: event.target.value })} placeholder="https://…" />
+									{message && <p className="admin-message" role="alert">{message}</p>}
+									<button className="admin-primary-button" type="submit" disabled={busy}>{busy ? "正在保存…" : editingId ? "保存修改" : "发布到主页"}</button>
+								</form>
+							</section>
+
+							<section className="admin-card admin-list-card">
+								<div className="admin-card-heading"><div><p className="admin-kicker">PUBLISHED</p><h2>已发布内容 <span>{items.length}</span></h2></div></div>
+								{items.length === 0 ? <div className="admin-empty"><span>✳</span><p>还没有发布内容</p><small>从左侧表单添加第一条吧。</small></div> : (
+									<div className="admin-item-list">
+										{items.map((item) => (
+											<article className="admin-item" key={item.id}>
+												<div className="admin-item-copy"><span className={`admin-tag admin-tag--${item.kind}`}>{contentKindLabels[item.kind]}</span><h3>{item.title}</h3><p>{item.summary || "没有填写介绍"}</p>{item.url && <a href={item.url} target="_blank" rel="noreferrer">打开链接 ↗</a>}</div>
+												<div className="admin-item-actions"><button type="button" onClick={() => startEdit(item)} disabled={busy}>编辑</button><button type="button" className="admin-delete-button" onClick={() => void deleteItem(item)} disabled={busy}>删除</button></div>
+											</article>
+										))}
+									</div>
+								)}
+							</section>
+						</div>
+					</>
+				)}
+			</main>
+			<footer className="admin-footer">HQZero · 管理后台</footer>
+		</div>
+	);
+}
+
+export default Admin;
