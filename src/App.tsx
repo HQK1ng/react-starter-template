@@ -62,8 +62,8 @@ function HomePage() {
 				<section className="hero" aria-labelledby="hero-title">
 					<div className="hero-copy">
 						<p className="eyebrow hero-eyebrow"><span className="live-dot" /> 个人创作空间 · 不定期更新</p>
-						<h1 id="hero-title">把脑海里的<br />想法做成<span>能玩的东西。</span></h1>
-						<p className="hero-description">你好，我是 HQZero。这里分享我做的小游戏、小项目，也偶尔记下生活里的灵感和片刻。</p>
+						<h1 id="hero-title">把脑海里的<br />想法做成<br /><span>能玩的东西。</span></h1>
+						<p className="hero-description">你好！我是HQK1ng<br />这里有我做的小游戏、小项目<br />偶尔记下生活里的灵感和片刻</p>
 						<div className="hero-actions">
 							<a className="button button--lime" href="#works">看看我的作品 <span aria-hidden="true">↘</span></a>
 							<a className="text-link text-link--light" href="#about">认识一下 <span aria-hidden="true">↗</span></a>
