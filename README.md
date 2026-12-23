@@ -60,3 +60,7 @@ npm run deploy
 - [React + Vite framework guide](https://developers.cloudflare.com/workers/framework-guides/web-apps/react/)
 - [Cloudflare Vite plugin](https://developers.cloudflare.com/workers/vite-plugin/)
 - [Workers documentation](https://developers.cloudflare.com/workers/)
+
+## 项目记录
+
+- [Cloudflare搭建网站](docs/Cloudflare搭建网站.md)
