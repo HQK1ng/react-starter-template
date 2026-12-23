@@ -229,7 +229,7 @@ function Admin() {
 
 							<section className="admin-card admin-list-card">
 								<div className="admin-card-heading"><div><p className="admin-kicker">PUBLISHED</p><h2>已发布内容 <span>{items.length}</span></h2></div></div>
-								{items.length === 0 ? <div className="admin-empty"><span>✳</span><p>还没有发布内容</p><small>从左侧表单添加第一条吧。</small></div> : (
+								{items.length === 0 ? <div className="admin-empty"><span className="admin-empty-mark" aria-hidden="true" /><p>还没有发布内容</p><small>从左侧表单添加第一条吧。</small></div> : (
 									<div className="admin-item-list">
 										{items.map((item) => (
 											<article className="admin-item" key={item.id}>

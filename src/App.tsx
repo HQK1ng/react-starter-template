@@ -10,7 +10,7 @@ const topics = [
 		title: "能玩的灵感",
 		body: "我做的小游戏和试玩入口会放在这里，记录一个想法变成可玩作品的过程",
 		className: "topic-card--game",
-		icon: "✳",
+		icon: "↗",
 	},
 	{
 		number: "02",
@@ -132,8 +132,6 @@ function HomePage() {
 						<div className="art-glow" />
 						<div className="art-orbit art-orbit--one" />
 						<div className="art-orbit art-orbit--two" />
-						<div className="art-spark art-spark--one">✳</div>
-						<div className="art-spark art-spark--two">✦</div>
 						<div className="art-window">
 							<div className="window-top"><span /><span /><span /><b>tiny world.exe</b></div>
 							<div className="pixel-world">
@@ -144,9 +142,9 @@ function HomePage() {
 								<div className="pixel-hill pixel-hill--front" />
 								<div className="pixel-character"><i /><i /></div>
 							</div>
-							<div className="window-bottom"><span>LEVEL 01</span><span>PRESS START <b>✦</b></span></div>
+							<div className="window-bottom"><span>LEVEL 01</span><span>PRESS START</span></div>
 						</div>
-						<div className="art-chip art-chip--top"><span>✦</span> JUST AN IDEA</div>
+						<div className="art-chip art-chip--top">JUST AN IDEA</div>
 						<div className="art-chip art-chip--bottom">IDEA <b>→</b> MADE</div>
 					</div>
 				</section>
@@ -155,7 +153,7 @@ function HomePage() {
 					<div className="section-heading">
 						<div>
 							<p className="eyebrow"><span className="section-index">01</span> SELECTED CORNER</p>
-							<h2 id="works-title">作品，慢慢上架<span className="heading-spark">✳</span></h2>
+							<h2 id="works-title">作品，慢慢上架</h2>
 						</div>
 						<p className="section-intro">从小游戏到小实验，<br />每件作品都是一次动手的理由</p>
 					</div>
@@ -171,8 +169,11 @@ function HomePage() {
 								<div className="topic-card-bottom"><span>新内容会在这里出现</span></div>
 							</article>
 						)) : workItems.map((item, index) => (
-							<article className={`topic-card ${index % 2 === 0 ? "topic-card--game" : "topic-card--project"}`} key={item.id}>
-								<div className="topic-card-top"><span className="topic-number">{String(index + 1).padStart(2, "0")} / {contentKindLabels[item.kind]}</span>{item.url ? <a className="topic-icon" href={item.url} target="_blank" rel="noreferrer" aria-label={`在新标签页打开${contentKindLabels[item.kind]}：${item.title}`}>{item.kind === "game" ? "✳" : "↗"}</a> : <a className="topic-icon" href={`/works/${encodeURIComponent(item.id)}`} aria-label={`查看${contentKindLabels[item.kind]}：${item.title}`}>{item.kind === "game" ? "✳" : "↗"}</a>}</div>
+							<article className={`topic-card ${item.kind === "game" ? "topic-card--game" : "topic-card--project"}`} key={item.id}>
+								<div className="topic-card-top">
+									<span className="topic-number">{String(index + 1).padStart(2, "0")} / {contentKindLabels[item.kind]}</span>
+									{item.url ? <a className="topic-icon" href={item.url} target="_blank" rel="noreferrer" aria-label={`在新标签页打开${contentKindLabels[item.kind]}：${item.title}`}>↗</a> : <a className="topic-icon" href={`/works/${encodeURIComponent(item.id)}`} aria-label={`查看${contentKindLabels[item.kind]}：${item.title}`}>↗</a>}
+								</div>
 								<div className="topic-card-body">
 									<p className="topic-status"><span /> {contentKindLabels[item.kind]}</p>
 									<h3>{item.title}</h3>
@@ -196,22 +197,21 @@ function HomePage() {
 							)}
 						</div>
 						<div className="notes-art" aria-hidden="true">
-							<div className="note-paper note-paper--back"><span>IDEA / 02</span><i>✳</i><small>keep a little<br />room for wonder</small></div>
-							<div className="note-paper note-paper--front"><span>小记</span><div className="note-lines"><i /><i /><i /></div><b>今天也做了<br />一点点</b><div className="note-stamp">HQ<br />✦</div></div>
-							<div className="note-star">✦</div>
+							<div className="note-paper note-paper--back"><span>IDEA / 02</span><small>keep a little<br />room for wonder</small></div>
+							<div className="note-paper note-paper--front"><span>小记</span><div className="note-lines"><i /><i /><i /></div><b>今天也做了<br />一点点</b><div className="note-stamp">HQ</div></div>
 						</div>
 					</div>
 				</section>
 
 				<section className="about-section section-block" id="about" aria-labelledby="about-title">
-					<div className="about-symbol" aria-hidden="true"><span>H</span><i>✳</i></div>
+					<div className="about-symbol" aria-hidden="true"><span>H</span></div>
 					<div className="about-copy">
 						<p className="eyebrow"><span className="section-index">03</span> A LITTLE ABOUT ME</p>
 						<h2 id="about-title">我是HQK1ng</h2>
 						<p>喜欢把有趣的想法做成小游戏和小项目，也想把创作过程里的日常片段留在这里，谢谢你来逛逛</p>
 						<a className="text-link" href="https://github.com/HQK1ng" target="_blank" rel="noreferrer">在 GitHub 找到我 <span aria-hidden="true">↗</span></a>
 					</div>
-					<div className="about-sticker" aria-hidden="true">MADE<br />WITH<br /><span>✦</span></div>
+					<div className="about-sticker" aria-hidden="true">MADE<br />WITH<br /><span>HQ</span></div>
 				</section>
 			</main>
 
