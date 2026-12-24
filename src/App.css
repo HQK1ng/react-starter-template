@@ -748,6 +748,7 @@ a.topic-icon:focus-visible,
 
 .note-list {
 	display: grid;
+	grid-template-columns: minmax(0, 1fr);
 	gap: 9px;
 	width: 100%;
 	max-width: 424px;
@@ -789,6 +790,14 @@ a.topic-icon:focus-visible,
 .note-coming b,
 .note-coming small {
 	display: block;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.note-coming > span:nth-child(2) {
+	flex: 1;
+	min-width: 0;
 }
 
 .note-coming b {
@@ -806,6 +815,7 @@ a.topic-icon:focus-visible,
 }
 
 .note-arrow {
+	flex: 0 0 auto;
 	margin-left: auto;
 	color: #7761ca;
 }
