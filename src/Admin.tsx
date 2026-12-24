@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { contentKindLabels, type ContentItem, type ContentKind } from "./content";
+import { contentKindLabels, type ContentItem, type ContentKind, type NoteComment, type NoteImage, type NoteExtras } from "./content";
 import "./Admin.css";
 
 interface EditorValues {
@@ -30,6 +30,10 @@ function Admin() {
 	const [busy, setBusy] = useState(false);
 	const [editingId, setEditingId] = useState<string | null>(null);
 	const [editor, setEditor] = useState<EditorValues>(emptyEditor);
+	const [pendingImages, setPendingImages] = useState<File[]>([]);
+	const [existingImages, setExistingImages] = useState<NoteImage[]>([]);
+	const [removedImages, setRemovedImages] = useState<string[]>([]);
+	const [comments, setComments] = useState<NoteComment[]>([]);
 
 	async function loadItems() {
 		try {
@@ -59,6 +63,24 @@ function Admin() {
 	useEffect(() => {
 		void loadItems();
 	}, []);
+
+	useEffect(() => {
+		let active = true;
+		if (!editingId || editor.kind !== "note") return;
+		fetch(`/api/notes/${editingId}`)
+			.then((response) => {
+				if (!response.ok) throw new Error("读取失败");
+				return response.json() as Promise<NoteExtras>;
+			})
+			.then((data) => {
+				if (active) {
+					setExistingImages(data.images);
+					setComments(data.comments);
+				}
+			})
+			.catch(() => { if (active) setMessage("暂时无法读取图片和留言，请稍后重新编辑。"); });
+		return () => { active = false; };
+	}, [editingId, editor.kind]);
 
 	async function handleLogin(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
@@ -108,6 +130,10 @@ function Admin() {
 	}
 
 	function startEdit(item: ContentItem) {
+		setPendingImages([]);
+		setExistingImages([]);
+		setRemovedImages([]);
+		setComments([]);
 		setEditingId(item.id);
 		setEditor({ kind: item.kind, title: item.title, summary: item.summary, url: item.url });
 		setMessage("");
@@ -117,12 +143,49 @@ function Admin() {
 		setEditingId(null);
 		setEditor(emptyEditor);
 		setMessage("");
+		setPendingImages([]);
+		setExistingImages([]);
+		setRemovedImages([]);
+		setComments([]);
+	}
+
+	function selectImages(files: FileList | null) {
+		if (!files) return;
+		const incoming = Array.from(files);
+		const allowed = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+		if (incoming.some((file) => !allowed.includes(file.type) || file.size > 1024 * 1024 || !file.size)) {
+			setMessage("请选择不超过 1 MB 的 JPG、PNG、WebP 或 GIF 图片。");
+			return;
+		}
+		if (existingImages.length - removedImages.length + pendingImages.length + incoming.length > 4) {
+			setMessage("每条随想最多上传 4 张图片。");
+			return;
+		}
+		setMessage("");
+		setPendingImages((previous) => [...previous, ...incoming]);
+	}
+
+	async function deleteComment(comment: NoteComment) {
+		if (!editingId || !window.confirm("确定删除这条留言吗？")) return;
+		setBusy(true);
+		try {
+			const response = await fetch(`/api/admin/notes/${editingId}/comments/${comment.id}`, { method: "DELETE" });
+			const data = await responseData(response);
+			if (!response.ok) throw new Error(typeof data.error === "string" ? data.error : "删除留言失败。");
+			setComments((previous) => previous.filter((entry) => entry.id !== comment.id));
+		} catch (error) {
+			setMessage(error instanceof Error ? error.message : "删除留言失败。");
+		} finally {
+			setBusy(false);
+		}
 	}
 
 	async function saveItem(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
 		setBusy(true);
 		setMessage("");
+		let savedId = editingId;
+		let uploaded = 0;
 		try {
 			const response = await fetch(editingId ? `/api/admin/content/${editingId}` : "/api/admin/content", {
 				method: editingId ? "PUT" : "POST",
@@ -136,10 +199,38 @@ function Admin() {
 				setMessage(typeof data.error === "string" ? data.error : "保存失败，请重试。");
 				return;
 			}
+			savedId = typeof data.id === "string" ? data.id : savedId;
+			if (!savedId) throw new Error("无法读取已保存的内容编号。");
+			if (editor.kind === "note") {
+				for (const imageId of removedImages) {
+					const removal = await fetch(`/api/admin/notes/${savedId}/images/${imageId}`, { method: "DELETE" });
+					const result = await responseData(removal);
+					if (!removal.ok) throw new Error(typeof result.error === "string" ? result.error : "删除图片失败。");
+					setExistingImages((previous) => previous.filter((image) => image.id !== imageId));
+					setRemovedImages((previous) => previous.filter((id) => id !== imageId));
+				}
+				for (const file of pendingImages) {
+					const form = new FormData();
+					form.append("image", file);
+					const upload = await fetch(`/api/admin/notes/${savedId}/images`, { method: "POST", body: form });
+					const result = await responseData(upload);
+					if (!upload.ok) throw new Error(typeof result.error === "string" ? result.error : "图片上传失败。");
+					if (typeof result.id === "string" && typeof result.filename === "string") {
+						const image = { id: result.id, filename: result.filename };
+						setExistingImages((previous) => [...previous, image]);
+					}
+					uploaded += 1;
+				}
+			}
 			resetEditor();
 			await loadItems();
-		} catch {
-			setMessage("连接失败，请检查网络后重试。");
+		} catch (error) {
+			if (savedId) {
+				setEditingId(savedId);
+				setPendingImages((previous) => previous.slice(uploaded));
+				await loadItems();
+			}
+			setMessage(error instanceof Error ? `保存未全部完成，${error.message}` : "保存未全部完成，请检查网络后重试。");
 		} finally {
 			setBusy(false);
 		}
@@ -222,9 +313,30 @@ function Admin() {
 									<textarea id="content-summary" rows={5} maxLength={4000} value={editor.summary} onChange={(event) => setEditor({ ...editor, summary: event.target.value })} placeholder="写几句话介绍这个内容" />
 									<label htmlFor="content-url">作品链接（可选）</label>
 									<input id="content-url" type="url" maxLength={500} value={editor.url} onChange={(event) => setEditor({ ...editor, url: event.target.value })} placeholder="https://…" />
+									{editor.kind === "note" && <>
+										<label htmlFor="note-images">随想图片（可选）</label>
+										<input id="note-images" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple onChange={(event) => { selectImages(event.target.files); event.target.value = ""; }} />
+										<small className="admin-field-hint">最多 4 张，每张不超过 1 MB，支持 JPG、PNG、WebP 和 GIF</small>
+										<div className="admin-image-list">
+											{existingImages.filter((image) => !removedImages.includes(image.id)).map((image) => <div key={image.id}>
+												<img src={`/api/notes/${editingId}/images/${image.id}`} alt="" />
+												<span>{image.filename}</span><button type="button" onClick={() => setRemovedImages((previous) => [...previous, image.id])}>移除</button>
+											</div>)}
+											{pendingImages.map((file, index) => <div key={`${file.name}-${index}`}>
+												<span>{file.name}（待上传）</span><button type="button" onClick={() => setPendingImages((previous) => previous.filter((_, position) => position !== index))}>移除</button>
+											</div>)}
+										</div>
+									</>}
 									{message && <p className="admin-message" role="alert">{message}</p>}
 									<button className="admin-primary-button" type="submit" disabled={busy}>{busy ? "正在保存…" : editingId ? "保存修改" : "发布到主页"}</button>
 								</form>
+								{editingId && editor.kind === "note" && <div className="admin-comments">
+									<h3>这条随想的留言</h3>
+									{comments.length ? comments.map((comment) => <div key={comment.id}>
+										<p><b>{comment.name}</b> · {new Date(comment.created_at * 1000).toLocaleDateString("zh-CN")}</p>
+										<p>{comment.body}</p><button type="button" disabled={busy} onClick={() => void deleteComment(comment)}>删除留言</button>
+									</div>) : <p>还没有留言</p>}
+								</div>}
 							</section>
 
 							<section className="admin-card admin-list-card">

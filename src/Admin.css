@@ -139,6 +139,45 @@
 	transition: border-color .18s ease, box-shadow .18s ease;
 }
 
+.admin-field-hint {
+	color: #777386;
+	font-size: 11px;
+	line-height: 1.5;
+}
+
+.admin-image-list,
+.admin-comments {
+	display: grid;
+	gap: 8px;
+}
+
+.admin-image-list > div {
+	display: flex;
+	align-items: center;
+	gap: 9px;
+	color: #777386;
+	font-size: 12px;
+	overflow-wrap: anywhere;
+}
+
+.admin-image-list img { width: 44px; height: 44px; object-fit: cover; border-radius: 8px; }
+.admin-image-list button, .admin-comments button {
+	padding: 5px 9px;
+	border: 0;
+	border-radius: 7px;
+	background: #fff2f2;
+	color: #ac4a57;
+	font: inherit;
+	font-size: 11px;
+	cursor: pointer;
+}
+
+.admin-comments { margin-top: 24px; padding-top: 15px; border-top: 1px solid #e7e4ec; }
+.admin-comments h3, .admin-comments p { margin: 0; }
+.admin-comments h3 { font-size: 15px; }
+.admin-comments > div { padding: 10px; border-radius: 10px; background: #f8f6fd; }
+.admin-comments p { margin-bottom: 6px; color: #777386; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+
 .admin-form textarea {
 	min-height: 120px;
 	resize: vertical;

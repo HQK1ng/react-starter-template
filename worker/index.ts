@@ -1,3 +1,5 @@
+import { handleAdminNote, handlePublicNote } from "./note-features.js";
+
 type ContentKind = "game" | "project" | "note";
 
 interface ContentRecord {
@@ -193,6 +195,9 @@ async function handleAdminApi(request: Request, env: AdminEnv, url: URL): Promis
 	if (!(await hasValidSession(request, env.ADMIN_PASSWORD))) return json({ error: "请先登录。" }, 401);
 	if (request.method !== "GET" && !sameOrigin(request)) return json({ error: "请求来源无效。" }, 403);
 
+	const noteResponse = await handleAdminNote(request, env.DB, url.pathname);
+	if (noteResponse) return noteResponse;
+
 	if (url.pathname === "/api/admin/content" && request.method === "GET") {
 		const result = await env.DB.prepare("SELECT * FROM content ORDER BY updated_at DESC, created_at DESC").all<ContentRecord>();
 		return json(result.results);
@@ -247,6 +252,11 @@ async function handleAdminApi(request: Request, env: AdminEnv, url: URL): Promis
 export async function handleApiRequest(request: Request, env: AdminEnv): Promise<Response> {
 	try {
 		const url = new URL(request.url);
+		if (url.pathname.startsWith("/api/notes/")) {
+			if (!env.DB) return json({ error: "数据库尚未配置。" }, 503);
+			const response = await handlePublicNote(request, env.DB, url.pathname);
+			if (response) return response;
+		}
 		if (url.pathname === "/api/content" && request.method === "GET") {
 			if (!env.DB) return json([]);
 			const result = await env.DB.prepare("SELECT * FROM content ORDER BY updated_at DESC, created_at DESC").all<ContentRecord>();
@@ -263,3 +273,4 @@ export async function handleApiRequest(request: Request, env: AdminEnv): Promise
 export default {
 	fetch: handleApiRequest,
 } satisfies ExportedHandler<AdminEnv>;
+
