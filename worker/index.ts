@@ -252,7 +252,7 @@ async function handleAdminApi(request: Request, env: AdminEnv, url: URL): Promis
 export async function handleApiRequest(request: Request, env: AdminEnv): Promise<Response> {
 	try {
 		const url = new URL(request.url);
-		if (url.pathname.startsWith("/api/notes/")) {
+		if (url.pathname.startsWith("/api/notes/") || url.pathname.startsWith("/api/content/")) {
 			if (!env.DB) return json({ error: "数据库尚未配置。" }, 503);
 			const response = await handlePublicNote(request, env.DB, url.pathname);
 			if (response) return response;

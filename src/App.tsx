@@ -2,6 +2,7 @@ import "./App.css";
 import { useEffect, useState } from "react";
 import Admin from "./Admin";
 import NoteDiscussion from "./NoteDiscussion";
+import ContentImages from "./ContentImages";
 import { contentKindLabels, type ContentItem } from "./content";
 
 const topics = [
@@ -85,6 +86,7 @@ function ContentPage({ id, section }: { id: string; section: "notes" | "works" }
 					) : <p className="note-detail-status">没有找到这条内容</p>}
 				</article>
 				{section === "notes" && item && <NoteDiscussion key={item.id} id={item.id} />}
+				{section === "works" && item && <ContentImages key={item.id} id={item.id} />}
 			</main>
 			<footer className="site-footer">
 				<a className="footer-brand" href="/">HQZero<span>.</span></a>

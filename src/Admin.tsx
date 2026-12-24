@@ -66,19 +66,23 @@ function Admin() {
 
 	useEffect(() => {
 		let active = true;
-		if (!editingId || editor.kind !== "note") return;
-		fetch(`/api/notes/${editingId}`)
+		if (!editingId) return;
+		fetch(`/api/content/${editingId}/images`)
 			.then((response) => {
 				if (!response.ok) throw new Error("读取失败");
-				return response.json() as Promise<NoteExtras>;
+				return response.json() as Promise<NoteImage[]>;
 			})
-			.then((data) => {
-				if (active) {
-					setExistingImages(data.images);
-					setComments(data.comments);
-				}
-			})
-			.catch(() => { if (active) setMessage("暂时无法读取图片和留言，请稍后重新编辑。"); });
+			.then((images) => { if (active) setExistingImages(images); })
+			.catch(() => { if (active) setMessage("暂时无法读取图片，请稍后重新编辑。"); });
+		if (editor.kind === "note") {
+			fetch(`/api/notes/${editingId}`)
+				.then((response) => {
+					if (!response.ok) throw new Error("读取失败");
+					return response.json() as Promise<NoteExtras>;
+				})
+				.then((data) => { if (active) setComments(data.comments); })
+				.catch(() => { if (active) setMessage("暂时无法读取留言，请稍后重新编辑。"); });
+		}
 		return () => { active = false; };
 	}, [editingId, editor.kind]);
 
@@ -158,7 +162,7 @@ function Admin() {
 			return;
 		}
 		if (existingImages.length - removedImages.length + pendingImages.length + incoming.length > 4) {
-			setMessage("每条随想最多上传 4 张图片。");
+			setMessage("每条内容最多上传 4 张图片。");
 			return;
 		}
 		setMessage("");
@@ -201,9 +205,9 @@ function Admin() {
 			}
 			savedId = typeof data.id === "string" ? data.id : savedId;
 			if (!savedId) throw new Error("无法读取已保存的内容编号。");
-			if (editor.kind === "note") {
+			{
 				for (const imageId of removedImages) {
-					const removal = await fetch(`/api/admin/notes/${savedId}/images/${imageId}`, { method: "DELETE" });
+					const removal = await fetch(`/api/admin/content/${savedId}/images/${imageId}`, { method: "DELETE" });
 					const result = await responseData(removal);
 					if (!removal.ok) throw new Error(typeof result.error === "string" ? result.error : "删除图片失败。");
 					setExistingImages((previous) => previous.filter((image) => image.id !== imageId));
@@ -212,7 +216,7 @@ function Admin() {
 				for (const file of pendingImages) {
 					const form = new FormData();
 					form.append("image", file);
-					const upload = await fetch(`/api/admin/notes/${savedId}/images`, { method: "POST", body: form });
+					const upload = await fetch(`/api/admin/content/${savedId}/images`, { method: "POST", body: form });
 					const result = await responseData(upload);
 					if (!upload.ok) throw new Error(typeof result.error === "string" ? result.error : "图片上传失败。");
 					if (typeof result.id === "string" && typeof result.filename === "string") {
@@ -313,20 +317,20 @@ function Admin() {
 									<textarea id="content-summary" rows={5} maxLength={4000} value={editor.summary} onChange={(event) => setEditor({ ...editor, summary: event.target.value })} placeholder="写几句话介绍这个内容" />
 									<label htmlFor="content-url">作品链接（可选）</label>
 									<input id="content-url" type="url" maxLength={500} value={editor.url} onChange={(event) => setEditor({ ...editor, url: event.target.value })} placeholder="https://…" />
-									{editor.kind === "note" && <>
-										<label htmlFor="note-images">随想图片（可选）</label>
-										<input id="note-images" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple onChange={(event) => { selectImages(event.target.files); event.target.value = ""; }} />
+									<>
+										<label htmlFor="content-images">{contentKindLabels[editor.kind]}图片（可选）</label>
+										<input id="content-images" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple onChange={(event) => { selectImages(event.target.files); event.target.value = ""; }} />
 										<small className="admin-field-hint">最多 4 张，每张不超过 1 MB，支持 JPG、PNG、WebP 和 GIF</small>
 										<div className="admin-image-list">
 											{existingImages.filter((image) => !removedImages.includes(image.id)).map((image) => <div key={image.id}>
-												<img src={`/api/notes/${editingId}/images/${image.id}`} alt="" />
+												<img src={`/api/content/${editingId}/images/${image.id}`} alt="" />
 												<span>{image.filename}</span><button type="button" onClick={() => setRemovedImages((previous) => [...previous, image.id])}>移除</button>
 											</div>)}
 											{pendingImages.map((file, index) => <div key={`${file.name}-${index}`}>
 												<span>{file.name}（待上传）</span><button type="button" onClick={() => setPendingImages((previous) => previous.filter((_, position) => position !== index))}>移除</button>
 											</div>)}
 										</div>
-									</>}
+									</>
 									{message && <p className="admin-message" role="alert">{message}</p>}
 									<button className="admin-primary-button" type="submit" disabled={busy}>{busy ? "正在保存…" : editingId ? "保存修改" : "发布到主页"}</button>
 								</form>

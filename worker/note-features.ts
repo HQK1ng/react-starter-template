@@ -10,17 +10,28 @@ async function isNote(db: D1Database, id: string): Promise<boolean> {
 	return !!await db.prepare("SELECT id FROM content WHERE id = ?1 AND kind = 'note'").bind(id).first();
 }
 
+async function isContent(db: D1Database, id: string): Promise<boolean> {
+	return !!await db.prepare("SELECT id FROM content WHERE id = ?1").bind(id).first();
+}
+
 export async function handlePublicNote(request: Request, db: D1Database, path: string): Promise<Response | null> {
-	const imageMatch = path.match(new RegExp(`^/api/notes/(${noteIdPattern})/images/(${noteIdPattern})$`, "i"));
+	const imageMatch = path.match(new RegExp(`^/api/(notes|content)/(${noteIdPattern})/images/(${noteIdPattern})$`, "i"));
 	if (imageMatch && request.method === "GET") {
 		const image = await db.prepare(`
 			SELECT i.media_type, i.data_base64 FROM note_images i
-			JOIN content c ON c.id = i.note_id AND c.kind = 'note'
-			WHERE i.note_id = ?1 AND i.id = ?2
-		`).bind(imageMatch[1], imageMatch[2]).first<{ media_type: string; data_base64: string }>();
+			JOIN content c ON c.id = i.note_id
+			WHERE i.note_id = ?1 AND i.id = ?2 AND (?3 = 'content' OR c.kind = 'note')
+		`).bind(imageMatch[2], imageMatch[3], imageMatch[1].toLowerCase()).first<{ media_type: string; data_base64: string }>();
 		if (!image) return reply({ error: "找不到图片。" }, 404);
 		const bytes = Uint8Array.from(atob(image.data_base64), (char) => char.charCodeAt(0));
 		return new Response(bytes, { headers: { "Content-Type": image.media_type, "Cache-Control": "public, max-age=3600" } });
+	}
+
+	const imagesMatch = path.match(new RegExp(`^/api/content/(${noteIdPattern})/images$`, "i"));
+	if (imagesMatch && request.method === "GET") {
+		if (!await isContent(db, imagesMatch[1])) return reply({ error: "找不到这条内容。" }, 404);
+		const images = await db.prepare("SELECT id, filename FROM note_images WHERE note_id = ?1 ORDER BY created_at, id").bind(imagesMatch[1]).all();
+		return reply(images.results);
 	}
 
 	const match = path.match(new RegExp(`^/api/notes/(${noteIdPattern})(/comments)?$`, "i"));
@@ -53,10 +64,12 @@ export async function handlePublicNote(request: Request, db: D1Database, path: s
 }
 
 export async function handleAdminNote(request: Request, db: D1Database, path: string): Promise<Response | null> {
-	const match = path.match(new RegExp(`^/api/admin/notes/(${noteIdPattern})/(images|comments)(?:/(${noteIdPattern}))?$`, "i"));
+	const match = path.match(new RegExp(`^/api/admin/(notes|content)/(${noteIdPattern})/(images|comments)(?:/(${noteIdPattern}))?$`, "i"));
 	if (!match) return null;
-	const [, noteId, collection, entryId] = match;
-	if (!await isNote(db, noteId)) return reply({ error: "找不到这条随想。" }, 404);
+	const [, section, noteId, collection, entryId] = match;
+	const exists = collection === "comments" || section === "notes" ? await isNote(db, noteId) : await isContent(db, noteId);
+	if (!exists) return reply({ error: "找不到这条内容。" }, 404);
+	if (collection === "comments" && section !== "notes") return reply({ error: "只有随想支持留言。" }, 404);
 	if (collection === "images" && !entryId && request.method === "POST") {
 		let file: string | File | null;
 		try {
@@ -68,7 +81,7 @@ export async function handleAdminNote(request: Request, db: D1Database, path: st
 			return reply({ error: "请选择不超过 1 MB 的 JPG、PNG、WebP 或 GIF 图片。" }, 400);
 		}
 		const count = await db.prepare("SELECT COUNT(*) AS total FROM note_images WHERE note_id = ?1").bind(noteId).first<{ total: number }>();
-		if ((count?.total ?? 0) >= 4) return reply({ error: "每条随想最多上传 4 张图片。" }, 400);
+		if ((count?.total ?? 0) >= 4) return reply({ error: "每条内容最多上传 4 张图片。" }, 400);
 		const bytes = new Uint8Array(await file.arrayBuffer());
 		let binary = "";
 		for (const byte of bytes) binary += String.fromCharCode(byte);
